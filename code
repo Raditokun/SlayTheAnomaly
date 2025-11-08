@@ -1,0 +1,20 @@
+#include <graphics.h>
+#include <conio.h>
+#include <vector>
+#include <algorithm>
+#include "SpriteLoader.h"
+
+using namespace std;
+
+int main() {
+
+    int screenWidth = 800;
+    int screenHeight = 600;
+
+
+    initwindow(screenWidth, screenHeight, "Slay The Anomaly", 50, 50, true, true);
+
+
+    closegraph();
+    return 0;
+}
