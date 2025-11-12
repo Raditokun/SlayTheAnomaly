@@ -1,0 +1,316 @@
+#include "graphics.h"
+#include "stdlib.h"
+#include "time.h"
+#include "stdio.h"
+#include "mmsystem.h"
+#include "algorithm"
+#include "vector"
+#pragma comment(lib, "winmm.lib")
+
+using namespace std;
+
+
+// DIHAPUS: using namespace std; (Duplikat)
+
+enum GameScreen { // (Nama enum lebih baik pakai huruf besar, ini standar)
+    MAIN_MENU,
+    TUTORIAL,
+    COIN_FLIP,
+    BATTLE,
+    WIN_SCREEN,
+    LOSE_SCREEN
+};
+
+struct Card { // (Nama struct 'cards' -> 'Card', cetakan untuk 1 kartu)
+
+    const char* nama;
+
+    int damage; // DIPERBAIKI: Wajib ada titik-koma (;)
+
+    const char* imagePath; // DIPERBAIKI: Wajib ada titik-koma (;)
+};
+
+
+struct GameState { // (Nama struct 'menu' -> 'GameState', lebih jelas)
+    GameScreen currentScreen;
+};
+
+
+
+
+void DrawMainMenu(int screenWidth, int screenHeight) {
+
+
+    // --- 1. GAMBAR JUDUL (PAKAI GAMBAR) ---
+    // Gambar asli 800x400, kita kecilkan jadi 400x200
+    // (800 - 400) / 2 = 200
+    int titleWidth = 400;
+    int titleHeight = 200;
+    int titleX = (screenWidth - titleWidth) / 2; // X = 200
+    int titleY = 20; // Y = 20 (Dekat atas)
+    readimagefile("judul.bmp", titleX, titleY, titleX + titleWidth, titleY + titleHeight);
+
+
+    // --- 2. GAMBAR TOMBOL "START" (PAKAI GAMBAR) ---
+    // (Posisinya kita geser ke bawah judul)
+    int imgWidth = 200; // Lebar 200
+    int imgHeight = 120; // Tinggi 120
+    int imgX = (screenWidth - imgWidth) / 2; // X = 300
+    int imgY = 230; // Y = 230 (Di bawah judul)
+    readimagefile("start.bmp", imgX, imgY, imgX + imgWidth, imgY + imgHeight);
+
+
+    // --- 3. GAMBAR TOMBOL "TUTORIAL" (PAKAI GAMBAR) ---
+    // (Ukuran sama dengan START, ditaruh di bawahnya)
+    int tutWidth = imgWidth; // Sama 200
+    int tutHeight = imgHeight; // Sama 120
+    int tutX = imgX; // Sama 300
+    int tutY = imgY + imgHeight + 20; // Y = 230 + 120 + 20 = 370
+    readimagefile("tutorial.bmp", tutX, tutY, tutX + tutWidth, tutY + tutHeight);
+
+}
+
+
+void DrawBattle(int screenWidth, int screenHeight) {
+    setcolor(RED);
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 4);
+    settextjustify(CENTER_TEXT, CENTER_TEXT);
+    setbkcolor(TRANSPARENT);
+
+
+    char battleText[] = "BATTLE SCREEN";
+    outtextxy(screenWidth / 2, screenHeight / 2, battleText);
+
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+
+
+    char clickText[] = "Click anywhere to return to Menu";
+    outtextxy(screenWidth / 2, screenHeight / 2 + 40, clickText);
+}
+
+
+void DrawTutorial(int screenWidth, int screenHeight) {
+    setcolor(WHITE);
+    settextjustify(LEFT_TEXT, TOP_TEXT);
+    setbkcolor(TRANSPARENT);
+
+    int x = 50; // Margin Kiri
+    int y = 50; // Margin Atas
+    int lineSpacing = 20; // Jarak antar baris
+    int titleSpacing = 35; // Jarak setelah judul bagian
+
+    // --- Judul Utama ---
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 4);
+    char title[] = "Mekanisme Gameplay";
+    // Teks judul di tengah
+    outtextxy(screenWidth / 2 - textwidth(title) / 2, y, title);
+    y += 60; // Spasi besar setelah judul
+
+    // --- 3.1 Turn Based ---
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    char h1[] = "3.1 Turn Based";
+    outtextxy(x, y, h1);
+    y += titleSpacing;
+
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 1);
+    char t1[] = "Pemain dan musuh bergantian menyerang. Anda bisa berpikir matang.";
+    outtextxy(x, y, t1);
+    y += lineSpacing * 2; // Spasi ekstra
+
+    // --- 3.2 Pemilihan Kartu ---
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    char h2[] = "3.2 Pemilihan Kartu";
+    outtextxy(x, y, h2);
+    y += titleSpacing;
+
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 1);
+    char t2[] = "Pilih 3 dari 10 kartu di awal. Kartu memiliki elemen (Api, Air, Angin).";
+    outtextxy(x, y, t2);
+    y += lineSpacing;
+    char t3[] = "Gunakan kelemahan: Angin (+dmg vs Air), Angin (-dmg vs Api).";
+    outtextxy(x, y, t3);
+    y += lineSpacing * 2; // Spasi ekstra
+
+    // --- 3.3 Musuh ---
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    char h3[] = "3.3 Musuh (Anomali)";
+    outtextxy(x, y, h3);
+    y += titleSpacing;
+
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 1);
+    char t4[] = "Setiap Anomali punya elemen dan stat. Musuh hanya menyerang sekali per giliran.";
+    outtextxy(x, y, t4);
+    y += lineSpacing * 2; // Spasi ekstra
+
+    // --- 3.4 Pertarungan ---
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    char h4[] = "3.4 Pertarungan";
+    outtextxy(x, y, h4);
+    y += titleSpacing;
+
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 1);
+    char t5[] = "Giliran pertama ditentukan oleh lempar koin (Kepala/Tali).";
+    outtextxy(x, y, t5);
+    y += lineSpacing;
+    char t6[] = "Pilih 1 kartu untuk menyerang, lalu giliran berpindah ke musuh.";
+    outtextxy(x, y, t6);
+    y += lineSpacing;
+
+    // --- Info kembali ---
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    char backText[] = "Klik di mana saja untuk kembali";
+    // Teks "kembali" di tengah bawah
+    outtextxy(screenWidth / 2 - textwidth(backText) / 2, screenHeight - 50, backText);
+}
+
+
+bool CekKlik(int x, int y, int width, int height, int clickX, int clickY) {
+    return (clickX >= x && clickX <= x + width &&
+        clickY >= y && clickY <= y + height);
+}
+
+
+
+
+int main() {
+
+    int screenWidth = 800;
+    int screenHeight = 600;
+
+    initwindow(screenWidth, screenHeight, "Slay The Anomaly", 50, 50, true, true);
+
+
+    int frontPage = 0; // Halaman yang kamu lihat
+    int backPage = 1;  // Halaman yang kamu gambar (tersembunyi)
+    setvisualpage(frontPage);
+    setactivepage(backPage);
+    // DIHAPUS: setbkcolor(BLACK); // JANGAN set di sini
+
+    // --- BUAT 'STATE' GAME KAMU ---
+    // (Kita buat 1 variabel 'state' dari cetakan 'GameState' kamu)
+    GameState state;
+    state.currentScreen = MAIN_MENU; // Mulai dari Main Menu
+
+    int clickX, clickY;
+
+    // --- VARIABEL BARU UNTUK MUSIK ---
+    bool isMenuMusicPlaying = false;
+
+    // --- GAME LOOP UTAMA (JANTUNG GAME) ---
+    while (true) {
+
+        // --- LOGIKA MUSIK MAIN MENU ---
+        if (state.currentScreen == MAIN_MENU && !isMenuMusicPlaying)
+        {
+            // Kita ada di Main Menu DAN musik belum main
+            // Mainkan musik loop
+            PlaySound(TEXT("its.wav"), NULL, SND_ASYNC | SND_LOOP | SND_FILENAME);
+            isMenuMusicPlaying = true; // Set penanda
+        }
+        else if (state.currentScreen != MAIN_MENU && isMenuMusicPlaying)
+        {
+            // Kita TIDAK di Main Menu TAPI musik masih main
+            // Hentikan musik
+            PlaySound(NULL, NULL, 0); // Stop semua suara
+            isMenuMusicPlaying = false; // Set penanda
+        }
+        // --- AKHIR LOGIKA MUSIK ---
+
+
+        // 1. GAMBAR (di halaman tersembunyi)
+        setactivepage(backPage); // Gambar di halaman belakang
+        setbkcolor(BLUE); // <-- WARNA BARU KAMU
+        cleardevice();           // Bersihkan halaman belakang
+
+        // --- GUNAKAN SWITCH CASE (OTAK LOGIKA) ---
+        // Ini cek isi variabel 'state.currentScreen'
+        switch (state.currentScreen) {
+
+        case MAIN_MENU:
+            DrawMainMenu(screenWidth, screenHeight);
+            break;
+
+        case BATTLE:
+            DrawBattle(screenWidth, screenHeight);
+            break;
+
+        case TUTORIAL:
+            DrawTutorial(screenWidth, screenHeight);
+            break;
+
+            // DIPERBAIKI: Menambahkan case yang hilang untuk silent warning
+        case COIN_FLIP:
+            // (Kosong untuk sekarang)
+            break;
+        case WIN_SCREEN:
+            // (Kosong untuk sekarang)
+            break;
+        case LOSE_SCREEN:
+            // (Kosong untuk sekarang)
+            break;
+        }
+
+
+        // 2. FLIP HALAMAN (Tampilkan gambar)
+        setvisualpage(backPage); // Tukar! Tampilkan halaman belakang
+        std::swap(frontPage, backPage); // Tukar halaman depan & belakang
+
+        // 3. PROSES INPUT
+        if (kbhit()) {
+            break; // Keluar game jika tekan tombol
+        }
+
+        if (ismouseclick(WM_LBUTTONDOWN)) {
+            getmouseclick(WM_LBUTTONDOWN, clickX, clickY);
+
+            // Cek input HANYA jika kita di MAIN_MENU
+            if (state.currentScreen == MAIN_MENU) {
+
+                // --- LOGIKA KLIK DIPERBARUI & DIPERBAIKI ---
+                // Kita hitung ulang koordinat di sini agar SAMA persis
+                // dengan yang ada di 'DrawMainMenu'
+
+                // 1. TOMBOL START
+                int imgWidth = 200;
+                int imgHeight = 120;
+                int imgX = (screenWidth - imgWidth) / 2; // X = 300
+                int imgY = 230; // Y = 230
+
+                // Cek klik tombol "START" pakai variabel
+                if (CekKlik(imgX, imgY, imgWidth, imgHeight, clickX, clickY)) {
+                    // --- PINDAH LAYAR! ---
+                    state.currentScreen = BATTLE; // Ganti state-nya
+                    PlaySound(TEXT("prime.wav"), NULL, SND_ASYNC | SND_FILENAME);
+                }
+
+                // 2. TOMBOL TUTORIAL (KOORDINAT BARU)
+                int tutWidth = imgWidth;
+                int tutHeight = imgHeight;
+                int tutX = imgX;
+                int tutY = imgY + imgHeight + 20; // Y = 230 + 120 + 20 = 370
+
+                if (CekKlik(tutX, tutY, tutWidth, tutHeight, clickX, clickY)) {
+                    // --- PINDAH LAYAR! ---
+                    state.currentScreen = TUTORIAL; // Ganti state-nya
+                    PlaySound(TEXT("prime.wav"), NULL, SND_ASYNC | SND_FILENAME);
+                }
+
+            }
+            // Cek input HANYA jika kita di BATTLE
+            else if (state.currentScreen == BATTLE) {
+                // (Untuk tes, klik di mana saja akan kembali ke menu)
+                state.currentScreen = MAIN_MENU;
+            }
+            // Cek input HANYA jika kita di TUTORIAL
+            else if (state.currentScreen == TUTORIAL) {
+                // (Untuk tes, klik di mana saja akan kembali ke menu)
+                state.currentScreen = MAIN_MENU;
+            }
+        }
+
+        delay(30); // Jeda 30ms biar gak ngebut
+    }
+
+    closegraph();
+    return 0;
+}
